@@ -1,9 +1,9 @@
-from fastapi import APIRouter, HTTPException, status, Depends, Response
+from fastapi import APIRouter, HTTPException, status, Depends, Response, Cookie
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.schemes.users import UserCreateScheme
 from app.core.schemes.token import TokenScheme
-from app.core.security.token import generate_token
+from app.core.security.token import generate_token, decode_token
 from app.infostructure.dependencies.users_service import UsersServiceDep
 from app.infostructure.authentication.auth import auth_user
 
@@ -43,3 +43,25 @@ async def login(
     )
 
     return TokenScheme(access_token=access_token, token_type="bearer")
+
+
+@router.post("/logout")
+async def logout(response: Response):
+    response.delete_cookie("refresh_token")
+    return {"message": "Logged out successfully"}
+
+
+@router.post("/refresh", response_model=TokenScheme)
+async def refresh(refresh_token: str = Cookie(default=None)):
+
+    if not refresh_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token not provided")
+
+    payload = decode_token(refresh_token)
+
+    if payload["token_type"] != "refresh":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
+
+    new_access_token = generate_token(payload["user_id"], "access")
+
+    return TokenScheme(access_token=new_access_token, token_type="bearer")
