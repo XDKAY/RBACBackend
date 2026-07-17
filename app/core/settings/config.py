@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +12,13 @@ class DatabaseSettings(BaseModel):
         return f"sqlite+aiosqlite:///{self.name}"
 
 
+class TokenSettings(BaseModel):
+    secret: SecretStr
+    algorithm: str
+    access_token_exp_minutes: int
+    refresh_token_exp_days: int
+
+
 class Config(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -22,6 +29,7 @@ class Config(BaseSettings):
     )
 
     db: DatabaseSettings
+    token: TokenSettings
 
 
 config = Config()
