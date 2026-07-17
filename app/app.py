@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
 from app.infostructure.db.database import connect, disconnect
+from app.infostructure.routers import routers
+
 from fastapi import FastAPI
 
 
@@ -13,3 +15,5 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     lifespan=lifespan,
 )
+
+app.include_router(routers)
